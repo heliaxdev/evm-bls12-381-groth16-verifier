@@ -1,4 +1,4 @@
-use ark_bn254::Bn254;
+use ark_bls12_381::Bls12_381;
 use ark_ff::Zero;
 use circom_types::groth16::{Proof, PublicInput, VerificationKey};
 use clap::{Args, Parser, Subcommand};
@@ -7,7 +7,7 @@ use std::{fs::File, path::PathBuf, process::ExitCode};
 use taceo_groth16_sol::askama::Template;
 use taceo_groth16_sol::{SolidityVerifierConfig, SolidityVerifierContext};
 
-/// Utility tools for creating and interacting with Solidity verifier contracts for BN254 Groth16 proofs. This CLI can extract a Solidity verifier from a verification key (based on the Groth16 implementation in gnark) and generate parameters for calling the verifier contract.
+/// Utility tools for creating and interacting with Solidity verifier contracts for BLS12-381 Groth16 proofs. This CLI can extract a Solidity verifier from a verification key (based on the Groth16 implementation in gnark) and generate parameters for calling the verifier contract.
 #[derive(Debug, Parser)]
 #[command(version, about, long_about = None)]
 struct Config {
@@ -53,8 +53,9 @@ fn generate_call(config: GenerateCallConfig) -> eyre::Result<ExitCode> {
         public,
         output,
     } = config;
-    let proof: Proof<Bn254> = serde_json::from_reader(File::open(proof)?)?;
-    let public_input: PublicInput<ark_bn254::Fr> = serde_json::from_reader(File::open(public)?)?;
+    let proof: Proof<Bls12_381> = serde_json::from_reader(File::open(proof)?)?;
+    let public_input: PublicInput<ark_bls12_381::Fr> =
+        serde_json::from_reader(File::open(public)?)?;
 
     let pub_ins = public_input
         .0
@@ -89,9 +90,10 @@ fn extract_verifier(config: ExtractVerifierConfig) -> eyre::Result<ExitCode> {
         output,
         pragma_version,
     } = config;
-    let vk =
-        VerificationKey::<Bn254>::from_reader(File::open(vk).context("while opening input file")?)
-            .context("while parsing verification-key")?;
+    let vk = VerificationKey::<Bls12_381>::from_reader(
+        File::open(vk).context("while opening input file")?,
+    )
+    .context("while parsing verification-key")?;
 
     let contract = SolidityVerifierContext {
         vk: vk.into(),

@@ -47,7 +47,7 @@ num-bigint = { workspace = true }
 [features]
 default = ["bn254", "full-groth16", "parallel"]
 bin = [
-  "bn254",
+  "bls12-381",
   "dep:clap",
   "dep:eyre",
   "dep:tracing-subscriber",

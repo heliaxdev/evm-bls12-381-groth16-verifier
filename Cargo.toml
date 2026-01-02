@@ -30,6 +30,7 @@ clap = { version = "4.4.8", features = ["derive"] }
 eyre = "0.6"
 groth16 = { package = "taceo-groth16", path = "groth16", version = "0.1" }
 hex = "0.4"
+keccak-hash = "0.12.0"
 num-bigint = "0.4"
 num-traits = "0.2"
 rand = "0.8"
