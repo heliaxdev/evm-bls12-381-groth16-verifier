@@ -42,8 +42,7 @@
 use alloy_primitives::U256;
 use ark_bls12_381::Fq;
 use ark_ec::AffineRepr;
-//use ark_ff::{BigInteger, PrimeField};
-use ark_ff::PrimeField;
+use ark_ff::{BigInteger, PrimeField};
 use ark_groth16::Proof;
 
 /// Re-export askama for users of this crate
@@ -113,23 +112,13 @@ mod template {
 /// Extract big-endian encoded `(hi, lo)` pair of `uint256` values
 /// that represent the input `Fq` element. Compatible with the EVM.
 fn u256_limbs_from_fq(val: &Fq) -> (U256, U256) {
-    // NOTE: Limbs are stored in little-endian order.
     let bigint = val.into_bigint();
+    let bytes = bigint.to_bytes_be(); // 48 byte output
 
-    // NOTE: `U256::from_limbs_slice` accepts a slice
-    // of limbs in little-endian order.
-    let hi = U256::from_limbs_slice(&bigint.0[0..2]);
-    let lo = U256::from_limbs_slice(&bigint.0[2..6]);
+    let hi = U256::from_be_slice(&bytes[0..16]);
+    let lo = U256::from_be_slice(&bytes[16..48]);
 
     (hi, lo)
-
-    //let bigint = val.into_bigint();
-    //let bytes = bigint.to_bytes_be(); // 48 byte output
-
-    //let hi = U256::from_be_slice(&bytes[0..16]);
-    //let lo = U256::from_be_slice(&bytes[16..48]);
-
-    //(hi, lo)
 }
 
 /// Prepare an uncompressed Groth16 proof for verification in the generated contract.
