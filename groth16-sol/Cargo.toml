@@ -28,6 +28,7 @@ clap = { workspace = true, features = ["derive"], optional = true }
 eyre.workspace = true
 serde_json = { workspace = true, optional = true }
 keccak-hash.workspace = true
+ark-serialize.workspace = true
 
 [dev-dependencies]
 circom-types.workspace = true

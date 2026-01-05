@@ -39,11 +39,14 @@
 //! ```
 #![deny(missing_docs)]
 
+use std::io::{self, Read};
+
 use alloy_primitives::U256;
 use ark_bls12_381::Fq;
 use ark_ec::AffineRepr;
 use ark_ff::{BigInteger, PrimeField};
 use ark_groth16::Proof;
+use ark_serialize::CanonicalDeserialize;
 
 /// Re-export askama for users of this crate
 #[cfg(feature = "template")]
@@ -162,4 +165,60 @@ pub fn prepare_uncompressed_proof(proof: &Proof<ark_bls12_381::Bls12_381>) -> [U
         ax_hi, ax_lo, ay_hi, ay_lo, bx_re_hi, bx_re_lo, bx_im_hi, bx_im_lo, by_re_hi, by_re_lo,
         by_im_hi, by_im_lo, cx_hi, cx_lo, cy_hi, cy_lo,
     ]
+}
+
+/// Read a [verifying key](ark_groth16::VerifyingKey) in Bellman format.
+pub fn read_bellman_vk<R: Read>(
+    mut reader: R,
+) -> Result<ark_groth16::VerifyingKey<ark_bls12_381::Bls12_381>, ark_serialize::SerializationError>
+{
+    let read_g1 =
+        |reader: &mut R| -> Result<ark_bls12_381::G1Affine, ark_serialize::SerializationError> {
+            <ark_bls12_381::G1Affine as CanonicalDeserialize>::deserialize_uncompressed(reader)
+        };
+
+    let read_g2 =
+        |reader: &mut R| -> Result<ark_bls12_381::G2Affine, ark_serialize::SerializationError> {
+            <ark_bls12_381::G2Affine as CanonicalDeserialize>::deserialize_uncompressed(reader)
+        };
+
+    let alpha_g1 = read_g1(&mut reader)?;
+    let _beta_g1 = read_g1(&mut reader)?;
+    let beta_g2 = read_g2(&mut reader)?;
+    let gamma_g2 = read_g2(&mut reader)?;
+    let _delta_g1 = read_g1(&mut reader)?;
+    let delta_g2 = read_g2(&mut reader)?;
+
+    let ic_len = {
+        let mut buf = [0u8; 4];
+        reader
+            .read_exact(&mut buf)
+            .map_err(ark_serialize::SerializationError::IoError)?;
+        u32::from_be_bytes(buf)
+    };
+
+    let mut ic = vec![];
+
+    for _ in 0..ic_len {
+        let g1 = read_g1(&mut reader).and_then(|e| {
+            if e == ark_bls12_381::G1Affine::identity() {
+                Err(ark_serialize::SerializationError::IoError(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "point at infinity",
+                )))
+            } else {
+                Ok(e)
+            }
+        })?;
+
+        ic.push(g1);
+    }
+
+    Ok(ark_groth16::VerifyingKey {
+        alpha_g1,
+        beta_g2,
+        gamma_g2,
+        delta_g2,
+        gamma_abc_g1: ic,
+    })
 }
